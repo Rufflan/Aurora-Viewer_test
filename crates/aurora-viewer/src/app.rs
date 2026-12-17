@@ -19315,7 +19315,7 @@ impl App {
         let key = (self.settings.login_uri(), self.settings.username.trim().to_lowercase());
         if !self.login_form.accounts_loaded && !self.demo {
             self.login_form.accounts = crate::login_accounts::load();
-            if !crate::settings::config_dir().join("login_accounts.json").exists()
+            if !crate::login_accounts::catalogue_path().exists()
                 && self.settings.remember_username
                 && !key.1.is_empty()
                 && !self.login_form.accounts.iter().any(|a| a.key() == key)

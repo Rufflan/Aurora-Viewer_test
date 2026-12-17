@@ -200,6 +200,14 @@ impl App {
     /// (RlvSettings::onChangedSettingMain; world/rlva/switch.rs). The login
     /// screen has no alerts: the Preferences page says it there.
     fn rlva_follow_switch(&mut self) {
+        // this build: RLVa is always on (a demo may still switch it)
+        // and its OOC chat always off
+        if !self.demo {
+            self.settings.rlva_enabled = true;
+            self.settings.rlva.allow_ooc = false;
+            self.settings.rlva.show_ellipsis = false;
+            self.settings.rlva.allow_shared_offers = true;
+        }
         let can_enable = self.rlva_can_enable();
         if let Some(notice) = self.rlva_switch.follow(self.settings.rlva_enabled, can_enable) {
             log::info!("RLVa preference changed: {notice:?}");

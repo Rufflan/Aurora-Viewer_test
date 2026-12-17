@@ -97,6 +97,7 @@ mod logging;
 mod login_accounts;
 mod login_favorites;
 mod login_places;
+mod private_store;
 mod login_wait;
 mod lsl_keywords;
 #[cfg(target_os = "macos")]

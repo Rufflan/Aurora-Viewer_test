@@ -20,8 +20,12 @@ pub fn page(cx: &mut Cx) {
     use aurora_i18n::tr;
     cx.experimental_notice(tr!("ui-options-rlva-experimental"));
     cx.group(tr!("rlva-title"), |cx| {
+        // this build: RLVa is always on, the switch is shown but cannot be
+        // turned off
+        cx.greyed(true);
         cx.keywords("RLVa RLV RestrainedLove")
             .toggle(tr!("rlva-enable"), tr!("rlva-enable-hint"), &field!(rlva_enabled));
+        cx.greyed(false);
         // once RLVa runs, a change waits for the next start (the Legacy
         // Viewer's "(requires restart)" beside its checkbox)
         cx.note(match (cx.st.rlva_waits, cx.s.rlva_enabled) {
@@ -41,8 +45,13 @@ pub fn page(cx: &mut Cx) {
             },
         );
         cx.greyed(!cx.s.rlva_enabled);
+        // this build: OOC chat is always off, shown but cannot be turned on
+        cx.greyed(true);
         cx.toggle(tr!("rlva-ooc"), &read_at_login(tr!("rlva-ooc-hint")), &field!(rlva.allow_ooc));
+        // this build: the ellipsis is always off, shown but cannot be turned on
+        cx.greyed(true);
         cx.toggle(tr!("rlva-ellipsis"), tr!("rlva-ellipsis-hint"), &field!(rlva.show_ellipsis));
+        cx.greyed(!cx.s.rlva_enabled);
         cx.toggle(
             tr!("rlva-redirect-typing"),
             tr!("rlva-redirect-typing-hint"),
@@ -119,11 +128,15 @@ pub fn page(cx: &mut Cx) {
             },
         );
         cx.greyed(!cx.s.rlva_enabled);
+        // this build: #RLV gifts are always allowed, shown but cannot be
+        // turned off
+        cx.greyed(true);
         cx.toggle(
             tr!("rlva-shared-offers"),
             tr!("rlva-shared-offers-hint"),
             &field!(rlva.allow_shared_offers),
         );
+        cx.greyed(!cx.s.rlva_enabled);
         cx.toggle(tr!("rlva-im-queries"), tr!("rlva-im-queries-hint"), &field!(rlva.im_queries));
         cx.toggle(
             tr!("rlva-im-auto-share"),

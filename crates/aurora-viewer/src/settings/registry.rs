@@ -132,9 +132,8 @@ impl Locks {
             "camera.preset" | "camera.camera_offset" | "camera.focus_offset" | "camera.offset_scale" => self.camera_preset,
             "camera.fov" => self.camera_fov,
             "autoresponse.dnd_text" => self.sendim,
-            // (RLVa's own switch is free: a change applies at the next
-            // start, world/rlva/switch.rs)
-            "rlva_enabled" => false,
+            // this build: RLVa's own switch is always on and never changed
+            "rlva_enabled" | "rlva.allow_ooc" | "rlva.show_ellipsis" | "rlva.allow_shared_offers" => true,
             _ => self.restricted && key.starts_with("rlva."),
         }
     }
@@ -531,8 +530,6 @@ mod tests {
             "camera.preset",
             "camera.fov",
             "autoresponse.dnd_text",
-            "rlva_enabled",
-            "rlva.allow_ooc",
         ] {
             assert!(!free.locked(key), "{key}");
         }
@@ -556,8 +553,10 @@ mod tests {
             ..Locks::default()
         };
         assert!(held.locked("rlva.allow_ooc"));
-        // the switch waits for the next start instead
-        assert!(!held.locked("rlva_enabled"));
+        // this build: the switch is always held on
+        assert!(held.locked("rlva_enabled") && free.locked("rlva_enabled"));
+        assert!(free.locked("rlva.allow_ooc"), "this build: OOC chat always off");
+        assert!(free.locked("rlva.show_ellipsis") && free.locked("rlva.allow_shared_offers"));
         assert!(!held.locked("rlva_something_else") && !held.locked("show_huds"));
     }
 }

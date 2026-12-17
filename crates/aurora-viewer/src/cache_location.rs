@@ -25,7 +25,8 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// The viewer's folder inside the chosen one.
-pub const ROOT_NAME: &str = "AuroraViewerCache";
+// custom build: apart from the official build's folder
+pub const ROOT_NAME: &str = "AuroraViewer_privCache";
 /// The cache used by the last run (in the settings folder).
 const MARKER: &str = "cache_location.txt";
 

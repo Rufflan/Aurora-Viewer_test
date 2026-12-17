@@ -2762,7 +2762,8 @@ impl AudioSettings {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            update_mode: crate::updater::Mode::Ask,
+            // custom build: an update would replace it with the official build
+            update_mode: crate::updater::Mode::Disabled,
             update_check_interval: crate::updater::Interval::default(),
             update_channel: aurora_updater::feed::Channel::Stable,
             ignored_update: String::new(),
@@ -3064,8 +3065,15 @@ impl Default for Settings {
             object_im_filter: Default::default(),
             omnifilter: Default::default(),
             anti_spam: Default::default(),
-            rlva_enabled: false,
-            rlva: Default::default(),
+            rlva_enabled: true,
+            // this build: OOC chat and the filtered chat ellipsis off, #RLV
+            // gifts allowed (fixed, see `sanitized`)
+            rlva: crate::world::rlva::preferences::Preferences {
+                allow_ooc: false,
+                show_ellipsis: false,
+                allow_shared_offers: true,
+                ..Default::default()
+            },
             poser: Default::default(),
             pose_stand: Default::default(),
             autoresponse: Default::default(),
@@ -3407,9 +3415,23 @@ pub fn config_dir() -> PathBuf {
 
 /// The settings folder before the demo's subfolder.
 pub(crate) fn default_config_root() -> PathBuf {
-    directories::ProjectDirs::from("org", "Aurora", "AuroraViewer")
+    directories::ProjectDirs::from("org", "Aurora", "AuroraViewer_priv")
         .map(|d| d.config_dir().to_path_buf())
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Custom build: the folder of the encrypted account information
+/// (`private_store.rs`), %APPDATA%\Aurora_priv on Windows; inside the
+/// settings folder for the tests.
+pub fn private_dir() -> PathBuf {
+    if unit_test_root().is_some() || aurora_updater::test_environment().is_some() {
+        return config_dir().join("Aurora_priv");
+    }
+    #[cfg(windows)]
+    if let Some(appdata) = std::env::var_os("APPDATA").filter(|v| !v.is_empty()) {
+        return for_mode(PathBuf::from(appdata).join("Aurora_priv"));
+    }
+    for_mode(default_config_root().join("Aurora_priv"))
 }
 
 /// Files of one account (LL_PATH_PER_SL_ACCOUNT): contact sets, pinned
@@ -3449,7 +3471,7 @@ pub fn asset_cache_dir() -> PathBuf {
 }
 
 pub(crate) fn default_cache_root() -> PathBuf {
-    directories::ProjectDirs::from("org", "Aurora", "AuroraViewer")
+    directories::ProjectDirs::from("org", "Aurora", "AuroraViewer_priv")
         .map(|d| d.cache_dir().to_path_buf())
         .unwrap_or_else(|| PathBuf::from("cache"))
 }
@@ -3471,7 +3493,7 @@ pub fn media_plugins_dir() -> PathBuf {
     if let Some(test) = aurora_updater::test_environment() {
         return test.root.join("media-plugins");
     }
-    directories::ProjectDirs::from("org", "Aurora", "AuroraViewer")
+    directories::ProjectDirs::from("org", "Aurora", "AuroraViewer_priv")
         .map(|d| d.data_local_dir().join("media-plugins"))
         .unwrap_or_else(|| PathBuf::from("media-plugins"))
 }
@@ -3705,6 +3727,13 @@ impl Settings {
     }
 
     pub(crate) fn sanitized(mut self) -> Settings {
+        // this build: RLVa is always on, its OOC chat and filtered chat
+        // ellipsis always off, its #RLV gifts always allowed, whatever the
+        // file says
+        self.rlva_enabled = true;
+        self.rlva.allow_ooc = false;
+        self.rlva.show_ellipsis = false;
+        self.rlva.allow_shared_offers = true;
         if self.settings_version <= SETTINGS_VERSION {
             self.gamepad.migrate_gamepad_layout();
         }

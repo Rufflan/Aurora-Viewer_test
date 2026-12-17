@@ -262,7 +262,6 @@ const BEFORE: &[&str] = &[
     // Interface
     "language",
     "language_is_public",
-    "update_mode",
     "ui_scale",
     "bar_scale",
     "pointer.size",

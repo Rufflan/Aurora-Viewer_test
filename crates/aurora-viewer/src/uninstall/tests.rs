@@ -118,8 +118,8 @@ fn the_store_entries_are_the_ones_the_viewer_writes() {
     assert_eq!(password.0, "Aurora Viewer");
     assert_eq!(mfa.0, "Aurora Viewer MFA");
     assert_eq!(password.1, format!("{AGNI}|jane resident"));
-    assert_eq!(Secret::CacheKey.entry(), ("Aurora Viewer cache", "disk cache key v1".to_owned()));
-    assert_eq!(Secret::CrashReports.entry(), ("Aurora Viewer GitHub", "crash-reports".to_owned()));
+    assert_eq!(Secret::CacheKey.entry(), ("Aurora Viewer_priv cache", "disk cache key v1".to_owned()));
+    assert_eq!(Secret::CrashReports.entry(), ("Aurora Viewer_priv GitHub", "crash-reports".to_owned()));
     assert_eq!(Secret::Proxy.entry(), ("Aurora Viewer Proxy", "SOCKS5".to_owned()));
 }
 
@@ -192,7 +192,7 @@ fn the_remaining_places_exist_and_nest_once() {
         // macOS: the logs and the media plugins live in the settings folder
         (Kind::Logs, root.join("support/logs")),
         (Kind::MediaPlugins, root.join("support/media-plugins")),
-        (Kind::ChosenCache, PathBuf::from("D:/cache/AuroraViewerCache")),
+        (Kind::ChosenCache, PathBuf::from("D:/cache/AuroraViewer_privCache")),
         (Kind::Transcripts, PathBuf::from("gone")),
         (Kind::Viewer, PathBuf::new()),
     ];
@@ -210,7 +210,7 @@ fn the_remaining_places_exist_and_nest_once() {
             },
             Remaining {
                 kinds: vec![Kind::ChosenCache],
-                path: PathBuf::from("D:/cache/AuroraViewerCache"),
+                path: PathBuf::from("D:/cache/AuroraViewer_privCache"),
             },
         ]
     );
