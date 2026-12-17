@@ -144,13 +144,16 @@ mod tests {
     #[test]
     fn rlva_inventory_preferences_keep_reference_defaults_for_old_and_partial_settings() {
         let settings: crate::settings::Settings = serde_json::from_str("{}").unwrap();
-        assert!(!settings.rlva_enabled);
-        assert!(settings.rlva.allow_ooc && settings.rlva.show_ellipsis);
+        assert!(settings.rlva_enabled);
+        assert!(!settings.rlva.allow_ooc && !settings.rlva.show_ellipsis && settings.rlva.allow_shared_offers);
         assert!(!settings.rlva.split_redirect_chat && settings.rlva.compatibility_list.is_empty());
         assert!(!settings.rlva.show_redirect_typing && settings.rlva.replace_unlocked && settings.rlva.experimental_commands);
         assert!(!settings.rlva.debug_commands && !settings.rlva.debug_hide_unset_duplicate);
         assert_eq!(settings.rlva.blocked_experiences, "bfe25fb4-222c-11e5-85a2-fa4c4ccaa202");
-        assert_eq!(settings.rlva, Preferences::default());
+        // this build fixes some of them in the settings (settings.rs); the
+        // RLVa engine keeps the reference defaults
+        assert_eq!(settings.rlva, crate::settings::Settings::default().rlva);
+        assert!(Preferences::default().allow_ooc && Preferences::default().show_ellipsis);
         let preferences: Preferences = serde_json::from_str(r#"{"shared_wear":false}"#).unwrap();
         assert!(!preferences.shared_wear && preferences.legacy_naming);
         assert_eq!(preferences.wear_add_prefix, "+");

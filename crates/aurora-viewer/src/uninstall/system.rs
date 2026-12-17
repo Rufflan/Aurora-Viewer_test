@@ -44,6 +44,19 @@ impl System for Computer {
         if aurora_updater::test_environment().is_some() {
             return Ok(false);
         }
+        // custom build: the login secrets are in the private store
+        // (private_store.rs); the official build's entries are never touched
+        if crate::credentials::private_service(service) {
+            let entry = crate::private_store::Entry::new(service, account).map_err(|e| e.to_string())?;
+            return match entry.delete_credential() {
+                Ok(()) => {
+                    log::info!("removal from this computer: private store entry \"{service}\" deleted");
+                    Ok(true)
+                }
+                Err(crate::private_store::Error::NoEntry) => Ok(false),
+                Err(e) => Err(e.to_string()),
+            };
+        }
         let entry = keyring::Entry::new(service, account).map_err(|e| e.to_string())?;
         match entry.delete_credential() {
             Ok(()) => {

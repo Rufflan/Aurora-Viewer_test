@@ -16,8 +16,18 @@
 //! keychain, the Secret Service on Linux, each protected by the user's
 //! session) instead of the Legacy Viewer's bin_conf.dat file. With no store
 //! at hand nothing is kept: there is no fallback file.
+//!
+//! Custom build: on Windows the store is `private_store.rs`, a DPAPI-encrypted
+//! file in %APPDATA%\Aurora_priv, apart from the official build's
+//! Credential Manager entries (never read or changed).
 
 const SERVICE: &str = "Aurora Viewer";
+
+/// Custom build: whether `service` is one of the login secrets kept in the
+/// private store (the removal from this computer, `uninstall/system.rs`).
+pub fn private_service(service: &str) -> bool {
+    [SERVICE, MFA_SERVICE, PROXY_SERVICE].contains(&service)
+}
 const MFA_SERVICE: &str = "Aurora Viewer MFA";
 const MFA_LIFETIME: u64 = 30 * 24 * 60 * 60;
 
@@ -62,18 +72,18 @@ pub fn store_entries(grid: &str, username: &str) -> [(&'static str, String); 2] 
     [(SERVICE, account.clone()), (MFA_SERVICE, account)]
 }
 
-fn entry(grid: &str, username: &str) -> Option<keyring::Entry> {
+fn entry(grid: &str, username: &str) -> Option<crate::private_store::Entry> {
     service_entry(SERVICE, grid, username)
 }
 
-fn service_entry(service: &str, grid: &str, username: &str) -> Option<keyring::Entry> {
+fn service_entry(service: &str, grid: &str, username: &str) -> Option<crate::private_store::Entry> {
     if aurora_updater::test_environment().is_some() {
         return None;
     }
     if username.trim().is_empty() {
         return None;
     }
-    keyring::Entry::new(service, &account(grid, username))
+    crate::private_store::Entry::new(service, &account(grid, username))
         .map_err(|e| log::warn!("credential store unavailable: {e}"))
         .ok()
 }
@@ -114,7 +124,7 @@ impl MfaStore for SystemStore {
         let entry = service_entry(MFA_SERVICE, grid, username)?;
         match entry.get_password() {
             Ok(value) => Some(value),
-            Err(keyring::Error::NoEntry) => None,
+            Err(crate::private_store::Error::NoEntry) => None,
             Err(_) => {
                 log::warn!("remembered MFA authorization unreadable");
                 None
@@ -133,7 +143,7 @@ impl MfaStore for SystemStore {
     fn remove(&self, grid: &str, username: &str) {
         if let Some(entry) = service_entry(MFA_SERVICE, grid, username) {
             match entry.delete_credential() {
-                Ok(()) | Err(keyring::Error::NoEntry) => {}
+                Ok(()) | Err(crate::private_store::Error::NoEntry) => {}
                 Err(_) => log::warn!("MFA authorization not removed"),
             }
         }
@@ -188,7 +198,7 @@ pub fn load(grid: &str, username: &str) -> Option<String> {
     match e.get_password() {
         Ok(h) if is_hash(&h) => Some(h),
         Ok(_) => None,
-        Err(keyring::Error::NoEntry) => None,
+        Err(crate::private_store::Error::NoEntry) => None,
         Err(err) => {
             log::warn!("remembered password unreadable: {err}");
             None
@@ -225,7 +235,7 @@ pub fn stays_remembered(typed: bool, stored: impl FnOnce() -> bool) -> bool {
 pub fn forget(grid: &str, username: &str) {
     if let Some(e) = entry(grid, username) {
         match e.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Ok(()) | Err(crate::private_store::Error::NoEntry) => {}
             Err(err) => log::warn!("remembered password not removed: {err}"),
         }
     }
@@ -251,11 +261,11 @@ pub fn proxy_store_entry() -> (&'static str, &'static str) {
     (PROXY_SERVICE, PROXY_ACCOUNT)
 }
 
-fn proxy_entry() -> Option<keyring::Entry> {
+fn proxy_entry() -> Option<crate::private_store::Entry> {
     if aurora_updater::test_environment().is_some() {
         return None;
     }
-    keyring::Entry::new(PROXY_SERVICE, PROXY_ACCOUNT)
+    crate::private_store::Entry::new(PROXY_SERVICE, PROXY_ACCOUNT)
         .map_err(|_| log::warn!("credential store unavailable for the proxy"))
         .ok()
 }
@@ -263,7 +273,7 @@ fn proxy_entry() -> Option<keyring::Entry> {
 fn proxy_secret() -> Option<ProxySecret> {
     match proxy_entry()?.get_password() {
         Ok(value) if value.len() <= 4 * 1024 => serde_json::from_str(&value).ok(),
-        Ok(_) | Err(keyring::Error::NoEntry) => None,
+        Ok(_) | Err(crate::private_store::Error::NoEntry) => None,
         Err(_) => {
             log::warn!("proxy credentials unreadable");
             None
@@ -312,7 +322,7 @@ pub fn store_proxy(username: &str, password: &str) -> bool {
 pub fn forget_proxy() {
     if let Some(entry) = proxy_entry() {
         match entry.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Ok(()) | Err(crate::private_store::Error::NoEntry) => {}
             Err(_) => log::warn!("proxy credentials not removed"),
         }
     }

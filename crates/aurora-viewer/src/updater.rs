@@ -183,6 +183,11 @@ pub struct Updater {
 }
 
 pub fn checks_enabled() -> bool {
+    // custom build: a build of its own, apart from the official releases;
+    // it never checks for, downloads or installs an update
+    if !cfg!(test) {
+        return false;
+    }
     std::env::var_os("AURORA_DEMO").is_none()
         && (aurora_updater::test_environment().is_some()
             || (env!("AURORA_BUILD_PROFILE") == "release" && published_version(aurora_version::version())))

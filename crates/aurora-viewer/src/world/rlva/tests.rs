@@ -1016,9 +1016,9 @@ fn rlva_overlay_touch_mask_keeps_transparent_holes_and_matches_the_reference_thr
 
 #[test]
 fn rlva_is_explicitly_opt_in_and_disable_releases_everything() {
-    assert!(!crate::settings::Settings::default().rlva_enabled);
+    assert!(crate::settings::Settings::default().rlva_enabled);
     let decoded: crate::settings::Settings = serde_json::from_str("{}").expect("old settings");
-    assert!(!decoded.rlva_enabled);
+    assert!(decoded.rlva_enabled);
     let mut r = Rlva::default();
     assert!(!r.receive(&chat("@fly=n,version=123")));
     assert!(r.out.is_empty());

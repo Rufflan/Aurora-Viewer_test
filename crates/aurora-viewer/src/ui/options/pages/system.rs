@@ -101,54 +101,7 @@ pub fn page(cx: &mut Cx) {
             },
         );
     });
-    cx.group(tr!("update-settings"), |cx| {
-        // the package manager installs the updates: the mode and the interval
-        // change nothing. The channel stays: the launch check reads the
-        // minimum version to sign in from that channel's latest release.
-        let packaged = crate::updater::packaged();
-        if packaged {
-            cx.note(tr!("update-packaged-settings"));
-        }
-        use crate::updater::Mode;
-        if !packaged {
-            cx.combo(
-                tr!("update-settings"),
-                tr!("update-settings-help"),
-                &field!(update_mode),
-                &[
-                    (Mode::Disabled, tr!("update-mode-disabled")),
-                    (Mode::Ask, tr!("update-mode-ask")),
-                    (Mode::Automatic, tr!("update-mode-auto")),
-                ],
-            );
-        }
-        use aurora_updater::feed::Channel;
-        cx.combo(
-            tr!("update-channel"),
-            tr!("update-channel-help"),
-            &field!(update_channel),
-            &[
-                (Channel::Stable, tr!("update-channel-stable")),
-                (Channel::Beta, tr!("update-channel-beta")),
-            ],
-        );
-        use crate::updater::Interval;
-        if packaged {
-            return;
-        }
-        cx.combo(
-            tr!("update-interval"),
-            tr!("update-interval-help"),
-            &field!(update_check_interval),
-            &[
-                (Interval::Minutes10, tr!("update-interval-10-minutes")),
-                (Interval::Minutes30, tr!("update-interval-30-minutes")),
-                (Interval::Hour1, tr!("update-interval-1-hour")),
-                (Interval::Hours6, tr!("update-interval-6-hours")),
-                (Interval::Never, tr!("update-interval-never")),
-            ],
-        );
-    });
+    // custom build: no updates, so no update settings
     // the system's state, not a saved setting, so outside the page's reset;
     // the Legacy Viewer's installer asks it once
     if crate::url_scheme::supported() {

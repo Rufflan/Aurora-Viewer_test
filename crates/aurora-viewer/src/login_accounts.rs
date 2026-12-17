@@ -95,15 +95,16 @@ pub fn second_life(choice: &crate::settings::GridChoice, login_uri: &str) -> boo
 /// The catalogue, and whether something in it was left out because this
 /// build does not understand it (an account saved by a newer Aurora).
 fn read(path: &Path) -> std::io::Result<(Vec<Account>, bool)> {
-    match std::fs::read(path) {
-        Ok(bytes) if bytes.len() <= 1024 * 1024 => crate::tolerant::from_slice::<Vec<Account>>(&bytes, "login_accounts.json")
+    // custom build: encrypted on Windows (private_store.rs)
+    match crate::private_store::read_file(path) {
+        Ok(Some(bytes)) if bytes.len() <= 1024 * 1024 => crate::tolerant::from_slice::<Vec<Account>>(&bytes, "login_accounts.json")
             .map(|read| {
                 let repaired = read.repaired();
                 (read.value, repaired)
             })
             .ok_or_else(|| std::io::Error::other("account catalogue unreadable")),
-        Ok(_) => Err(std::io::Error::other("account catalogue too large")),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok((Vec::new(), false)),
+        Ok(Some(_)) => Err(std::io::Error::other("account catalogue too large")),
+        Ok(None) => Ok((Vec::new(), false)),
         Err(error) => Err(error),
     }
 }
@@ -166,7 +167,7 @@ fn change_at(path: &Path, update: impl FnOnce(&mut Vec<Account>)) -> Result<Vec<
     let written = match &lock {
         Ok(_) => serde_json::to_vec_pretty(&accounts)
             .map_err(std::io::Error::other)
-            .and_then(|bytes| crate::atomic_file::write(path, &bytes)),
+            .and_then(|bytes| crate::private_store::write_file(path, &bytes)),
         Err(error) => Err(std::io::Error::new(error.kind(), error.to_string())),
     };
     drop(lock);
@@ -297,7 +298,7 @@ impl Catalogue {
 /// The user's catalogue.
 fn catalogue() -> &'static Catalogue {
     static CATALOGUE: std::sync::OnceLock<Catalogue> = std::sync::OnceLock::new();
-    CATALOGUE.get_or_init(|| Catalogue::new(crate::settings::config_dir().join("login_accounts.json")))
+    CATALOGUE.get_or_init(|| Catalogue::new(crate::private_store::accounts_file()))
 }
 
 /// The thread that tries again what the user's catalogue owes.
